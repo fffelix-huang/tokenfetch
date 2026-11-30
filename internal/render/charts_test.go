@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/charmbracelet/lipgloss"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -206,4 +207,47 @@ func TestCachedShare(t *testing.T) {
 	r := &report.Report{Total: 1000}
 	r.Tokens.CacheRead = 970
 	assert.Contains(t, infoLines(r), "97.0% cached", "shown on the Tokens line")
+}
+
+// Wide (CJK) runes take two columns: truncation must fit display width, not rune count.
+func TestTruncateWide(t *testing.T) {
+	for _, tc := range []struct {
+		in   string
+		w    int
+		want string
+	}{
+		{"short", 10, "short"},
+		{"abcdefgh", 5, "…efgh"},
+		{"docs/001_範例專案", 10, "…_範例專案"},
+		{"a範例專案", 6, "…專案"}, // wide rune that would overflow is dropped
+		{"範例", 4, "範例"},
+	} {
+		got := truncate(tc.in, tc.w)
+		assert.Equal(t, tc.want, got, "truncate(%q, %d)", tc.in, tc.w)
+		assert.LessOrEqual(t, lipgloss.Width(got), tc.w, "truncate(%q, %d) too wide", tc.in, tc.w)
+	}
+}
+
+// A long CJK project name used to make the padding negative and panic.
+func TestSidePanelWideProjectName(t *testing.T) {
+	r := &report.Report{
+		Total:     10,
+		Harnesses: []report.Row{{Name: "claude-code", Total: 10}},
+		Projects: []report.Row{
+			{Name: "/home/user/work/notes/001_一個很長的中文專案名稱", Total: 6},
+			{Name: "/home/user/work/app", Total: 4},
+		},
+	}
+	var out string
+	require.NotPanics(t, func() { out = sidePanel(r, 10) })
+	width := -1
+	for _, line := range strings.Split(out, "\n") {
+		if !strings.Contains(line, "$") {
+			continue
+		}
+		if width < 0 {
+			width = lipgloss.Width(line)
+		}
+		assert.Equal(t, width, lipgloss.Width(line), "rows misaligned:\n%s", out)
+	}
 }
