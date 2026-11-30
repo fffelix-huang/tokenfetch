@@ -223,9 +223,18 @@ func shortPath(p string) string {
 }
 
 func truncate(s string, w int) string {
-	r := []rune(s)
-	if len(r) <= w {
+	if lipgloss.Width(s) <= w {
 		return s
 	}
-	return "…" + string(r[len(r)-w+1:])
+	r := []rune(s)
+	i, used := len(r), 1 // "…" takes one column
+	for i > 0 {
+		rw := lipgloss.Width(string(r[i-1]))
+		if used+rw > w {
+			break
+		}
+		used += rw
+		i--
+	}
+	return "…" + string(r[i:])
 }
