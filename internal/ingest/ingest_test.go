@@ -10,6 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fffelix-huang/tokenfetch/internal/report"
+	"github.com/fffelix-huang/tokenfetch/internal/source/antigravity"
+	"github.com/fffelix-huang/tokenfetch/internal/source/antigravity/agytest"
 	"github.com/fffelix-huang/tokenfetch/internal/source/claudecode"
 	"github.com/fffelix-huang/tokenfetch/internal/source/codex"
 	"github.com/fffelix-huang/tokenfetch/internal/store"
@@ -121,4 +123,43 @@ func TestContextReplayAcrossRuns(t *testing.T) {
 	require.Len(t, rep.Harnesses, 1)
 	assert.Equal(t, codex.Provider, rep.Harnesses[0].Name)
 	assert.EqualValues(t, 60+40+10+200+20, rep.Total)
+}
+
+func TestFileSourceRereadAndRewind(t *testing.T) {
+	root := t.TempDir()
+	db := filepath.Join(root, "conversations", "c1.db")
+	require.NoError(t, os.MkdirAll(filepath.Dir(db), 0o755))
+	st, err := store.Open(filepath.Join(t.TempDir(), "cache.db"))
+	require.NoError(t, err)
+	t.Cleanup(func() { st.Close() })
+	srcs := []usage.Source{&antigravity.Source{Roots: []string{root}}}
+	at := time.Date(2026, 9, 16, 14, 0, 0, 0, time.UTC)
+	conv := agytest.Conv{Cascade: "c1", Workspace: "/p", Created: at, Steps: map[int]time.Time{0: at},
+		Gens: []agytest.Gen{{Model: "gemini-4-carbon", ID: "r1", Input: 10, Output: 5}}}
+	agytest.Write(t, db, conv)
+
+	stats, err := Run(st, srcs)
+	require.NoError(t, err)
+	assert.Equal(t, 1, stats.Events)
+	stats, err = Run(st, srcs)
+	require.NoError(t, err)
+	assert.Zero(t, stats.FilesScanned, "unchanged database is skipped")
+
+	// A -wal change alone means new rows.
+	appendTo(t, db+"-wal", "x")
+	stats, err = Run(st, srcs)
+	require.NoError(t, err)
+	assert.Equal(t, 1, stats.FilesScanned)
+	assert.Equal(t, 1, stats.Events, "re-read whole; upsert keeps one row")
+
+	// Rewind: r1 deleted, r2 added. r1 was billed and stays.
+	conv.Gens = []agytest.Gen{{Model: "gemini-4-carbon", ID: "r2", Input: 1, Output: 1}}
+	agytest.Write(t, db, conv)
+	_, err = Run(st, srcs)
+	require.NoError(t, err)
+	rep := build(t, st, time.UTC)
+	require.Len(t, rep.Harnesses, 1)
+	assert.Equal(t, antigravity.Provider, rep.Harnesses[0].Name)
+	assert.EqualValues(t, 2, rep.Messages)
+	assert.EqualValues(t, 10+5+1+1, rep.Total)
 }

@@ -161,6 +161,21 @@ func TestOpenAITableInvariants(t *testing.T) {
 	assert.Equal(t, []int64{100_000, 272_000}, PromptThresholds())
 }
 
+func TestGeminiTable(t *testing.T) {
+	for name, r := range gemini {
+		assert.Equal(t, name, Normalize(name), "key must be normalized")
+		assert.Nil(t, r.LongPrompt, "%s: no prompt-length tiers", name)
+		for _, x := range []*Rates{&r, r.Fast, r.Flex} {
+			assert.Equal(t, x.Input, x.CacheWrite5m, "%s: implicit caching, writes at input", name)
+			assert.InDelta(t, x.Input*0.05, x.CacheRead, 1e-9, "%s: cache read", name)
+			assert.InDelta(t, x.Input*5, x.Output, 1e-9, "%s: output", name)
+		}
+	}
+	got, ok := Cost("gemini-4-carbon", "", "", 0, usage.Tokens{Input: 1e6, Output: 1e6, CacheRead: 1e6}, 0)
+	require.True(t, ok)
+	assert.InDelta(t, 4+20+0.2, got, 1e-9)
+}
+
 func TestCostUltrafast(t *testing.T) {
 	tok := usage.Tokens{Input: 1e6, Output: 1e6}
 	got, ok := Cost("gpt-6.1-sol", "ultrafast", "", 0, tok, 0)

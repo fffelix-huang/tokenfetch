@@ -46,14 +46,32 @@ func (t *Tokens) Add(o Tokens) {
 	t.CacheWrite1h += o.CacheWrite1h
 }
 
-// Source discovers and parses one agent's local usage logs.
+// Source discovers one agent's local usage logs. It is a LineSource or a
+// FileSource.
 type Source interface {
 	// Name is the harness id stored on events (Event.Provider).
 	Name() string
 	// Files lists log files to scan. Missing data dir is not an error.
 	Files() ([]string, error)
+}
+
+// LineSource reads append-only line logs (JSONL), ingested incrementally.
+type LineSource interface {
+	Source
 	// NewParser returns a parser for one file; it is fed that file's lines in order.
 	NewParser() Parser
+}
+
+// FileSource reads files that change in place (e.g. SQLite databases): a
+// changed file is re-read whole; upserts make that idempotent.
+type FileSource interface {
+	Source
+	// ReadFile returns every event in the file and how many records it
+	// skipped as undecodable.
+	ReadFile(path string) (events []Event, bad int, err error)
+	// Companions lists files whose changes count as changes of path (e.g.
+	// a SQLite -wal file).
+	Companions(path string) []string
 }
 
 // Parser decodes one file's log lines.
