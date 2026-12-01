@@ -27,7 +27,7 @@ import (
 
 // Bump version by hand for each release; the release workflow checks it
 // matches the tag. Release builds override both via -ldflags -X.
-var version = "0.9.1"
+var version = "0.10.0"
 var revision = "devel"
 
 func main() {
