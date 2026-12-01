@@ -18,6 +18,7 @@ import (
 	"github.com/fffelix-huang/tokenfetch/internal/render"
 	"github.com/fffelix-huang/tokenfetch/internal/report"
 	"github.com/fffelix-huang/tokenfetch/internal/service"
+	"github.com/fffelix-huang/tokenfetch/internal/source/antigravity"
 	"github.com/fffelix-huang/tokenfetch/internal/source/claudecode"
 	"github.com/fffelix-huang/tokenfetch/internal/source/codex"
 	"github.com/fffelix-huang/tokenfetch/internal/store"
@@ -36,7 +37,7 @@ func main() {
 	}
 }
 
-const usageText = `Tokenfetch gives summary of Claude Code and Codex token usage and estimated API cost.
+const usageText = `Tokenfetch gives summary of Claude Code, Codex and Antigravity token usage and estimated API cost.
 
 Usage: tokenfetch [range] [flags]
        tokenfetch <command> [flags]
@@ -208,7 +209,7 @@ func openStore() (*store.Store, error) {
 }
 
 func ingestAll(st *store.Store) (ingest.Stats, error) {
-	stats, err := ingest.Run(st, []usage.Source{claudecode.New(), codex.New()})
+	stats, err := ingest.Run(st, []usage.Source{claudecode.New(), codex.New(), antigravity.New()})
 	if err != nil {
 		return stats, fmt.Errorf("ingest: %w", err)
 	}

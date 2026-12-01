@@ -76,7 +76,7 @@ func PromptThresholds() []int64 {
 }
 
 // table is keyed by normalized model id (see Normalize). Anthropic models are
-// listed here; OpenAI models are merged in from openai.go.
+// listed here; OpenAI and Gemini models are merged in from openai.go and gemini.go.
 var table = map[string]Rates{
 	"claude-fable-5-2":  withGeo(Rates{Input: 8, Output: 40, CacheWrite5m: 10, CacheWrite1h: 16, CacheRead: 0.2, Fast: fable52FastModeRates()}),
 	"claude-mythos-5-2": withGeo(Rates{Input: 8, Output: 40, CacheWrite5m: 10, CacheWrite1h: 16, CacheRead: 0.2, Fast: fable52FastModeRates()}),

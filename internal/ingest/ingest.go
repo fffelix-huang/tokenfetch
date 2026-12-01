@@ -5,6 +5,7 @@ import (
 	"bufio"
 	"bytes"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 
@@ -18,9 +19,11 @@ type Stats struct {
 	BadLines     int
 }
 
-// Run ingests appended bytes of every source file. Only newline-terminated
-// lines are consumed, so a line being written is picked up next run.
-// Events of deleted logs stay stored (Claude Code prunes old transcripts).
+// Run ingests every source file that changed since the last run. Line sources
+// are read from the stored offset and only newline-terminated lines are
+// consumed, so a line being written is picked up next run; file sources are
+// re-read whole. Events of deleted logs (or of rows a source deleted, e.g. an
+// Antigravity rewind) stay stored: Claude Code prunes old transcripts.
 func Run(st *store.Store, sources []usage.Source) (Stats, error) {
 	var stats Stats
 	states, err := st.FileStates()
@@ -35,19 +38,19 @@ func Run(st *store.Store, sources []usage.Source) (Stats, error) {
 			return stats, err
 		}
 		for _, path := range files {
-			info, err := os.Stat(path)
+			cur, err := stat(src, path)
 			if err != nil {
 				continue
 			}
 			prev, seen := states[path]
-			if seen && info.Size() == prev.Size && info.ModTime().Equal(prev.MTime) {
+			if seen && cur.Size == prev.Size && cur.MTime.Equal(prev.MTime) {
 				continue
 			}
 			offset := prev.Offset
-			if info.Size() < offset {
+			if cur.Size < offset {
 				offset = 0 // truncated or replaced: reparse; upserts are idempotent
 			}
-			if err := ingestOne(st, src, path, offset, info, &stats); err != nil {
+			if err := ingestOne(st, src, path, offset, cur, &stats); err != nil {
 				return stats, err
 			}
 		}
@@ -55,20 +58,61 @@ func Run(st *store.Store, sources []usage.Source) (Stats, error) {
 	return stats, nil
 }
 
+// stat is the file's change fingerprint: a file source's companions (SQLite
+// -wal) add their size and may bring a later mtime.
+func stat(src usage.Source, path string) (store.FileState, error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return store.FileState{}, err
+	}
+	fs := store.FileState{Size: info.Size(), MTime: info.ModTime()}
+	if s, ok := src.(usage.FileSource); ok {
+		for _, c := range s.Companions(path) {
+			if ci, err := os.Stat(c); err == nil {
+				fs.Size += ci.Size()
+				if ci.ModTime().After(fs.MTime) {
+					fs.MTime = ci.ModTime()
+				}
+			}
+		}
+	}
+	return fs, nil
+}
+
 // ingestOne commits one file's new events together with its offset, so the
-// two never disagree. Stats count only committed work.
-func ingestOne(st *store.Store, src usage.Source, path string, offset int64, info os.FileInfo, stats *Stats) error {
+// two never disagree. Stats count only committed work. A file source whose
+// file can't be read (e.g. locked) is skipped and retried next run.
+func ingestOne(st *store.Store, src usage.Source, path string, offset int64, cur store.FileState, stats *Stats) error {
 	tx, err := st.Begin()
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
 	var fs Stats
-	newOffset, err := ingestFile(tx, src, path, offset, &fs)
-	if err != nil {
-		return err
+	newOffset := offset
+	switch s := src.(type) {
+	case usage.FileSource:
+		events, bad, err := s.ReadFile(path)
+		if err != nil {
+			return nil
+		}
+		fs.BadLines = bad
+		for _, ev := range events {
+			if err := tx.Upsert(ev); err != nil {
+				return err
+			}
+			fs.Events++
+		}
+		newOffset = cur.Size
+	case usage.LineSource:
+		if newOffset, err = ingestFile(tx, s, path, offset, &fs); err != nil {
+			return err
+		}
+	default:
+		return fmt.Errorf("source %s is neither a line nor a file source", src.Name())
 	}
-	if err := tx.SetFileState(path, store.FileState{Offset: newOffset, Size: info.Size(), MTime: info.ModTime()}); err != nil {
+	cur.Offset = newOffset
+	if err := tx.SetFileState(path, cur); err != nil {
 		return err
 	}
 	if err := tx.Commit(); err != nil {
@@ -80,7 +124,7 @@ func ingestOne(st *store.Store, src usage.Source, path string, offset int64, inf
 	return nil
 }
 
-func ingestFile(tx *store.Tx, src usage.Source, path string, offset int64, stats *Stats) (int64, error) {
+func ingestFile(tx *store.Tx, src usage.LineSource, path string, offset int64, stats *Stats) (int64, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return offset, nil // vanished between Stat and Open

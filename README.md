@@ -8,7 +8,7 @@
   <a href="https://github.com/fffelix-huang/tokenfetch/stargazers"><img src="https://img.shields.io/github/stars/fffelix-huang/tokenfetch?style=flat" alt="Stars"></a>
 </div>
 
-Tokenfetch gives summary of Claude Code and Codex token usage and estimated API cost.
+Tokenfetch gives summary of Claude Code, Codex and Antigravity token usage and estimated API cost.
 
 ![tokenfetch example](screenshots/example1.png)
 
@@ -17,7 +17,7 @@ Tokenfetch gives summary of Claude Code and Codex token usage and estimated API 
 - Usage from every [supported harness](#supported-harnesses), together in one report
 - Token totals split into uncached input, cache read, cache write and output, with the cached share
 - Estimated cost at Anthropic and OpenAI API list prices (fast/flex tiers, cache writes, long context and data residency included)
-- Breakdown by harness (Claude Code, Codex), model, project, skill and plugin — a harness can run any vendor's model
+- Breakdown by harness (Claude Code, Codex, Antigravity), model, project, skill and plugin — a harness can run any vendor's model
 - Activity heatmap, per-day bars, calendar, and hour-of-day charts
 - History survives the agents' transcript cleanup
 - `--json` output for scripts and other tools
@@ -26,6 +26,7 @@ Tokenfetch gives summary of Claude Code and Codex token usage and estimated API 
 
 - [Claude Code](https://code.claude.com)
 - [Codex CLI](https://github.com/openai/codex)
+- Antigravity CLI (`agy`), from `~/.gemini/antigravity-cli`
 
 ## Install
 
@@ -80,7 +81,7 @@ Tokenfetch reads each [supported harness](#supported-harnesses)'s local session 
 
 Only token counts and metadata (model, project, session, time) are read; prompts and responses are not stored.
 
-**Cost is an estimate.** It applies [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) and [OpenAI](https://developers.openai.com/api/docs/pricing) API list prices to recorded tokens, by model — whichever harness ran it. On a Claude Pro/Max or ChatGPT subscription you are not billed per token; the figure shows what the same usage would cost on the API. Models without a known price are listed as excluded from cost. Codex doesn't log web searches or the cache-write lifetime, so those are not priced exactly.
+**Cost is an estimate.** It applies [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing), [OpenAI](https://developers.openai.com/api/docs/pricing) and [Gemini](https://aistudio.google.com/docs/pricing) API list prices to recorded tokens, by model — whichever harness ran it. On a Claude Pro/Max, ChatGPT or Google AI subscription you are not billed per token; the figure shows what the same usage would cost on the API. Models without a known price are listed as excluded from cost. Codex doesn't log web searches or the cache-write lifetime, so those are not priced exactly.
 
 **Keep your history.** Claude Code deletes transcripts that haven't been modified for `cleanupPeriodDays` (default 30). tokenfetch keeps everything it has already read, but it can't recover transcripts deleted before it ran. Install the background job (`tokenfetch service install`), or keep transcripts longer in `~/.claude/settings.json`:
 
