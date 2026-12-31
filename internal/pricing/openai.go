@@ -1,5 +1,5 @@
 // OpenAI list prices extracted from https://developers.openai.com/api/docs/pricing
-// (fetched 2026-11-14). No generator is kept: the page's markup changes, so
+// (fetched 2027-01-01). No generator is kept: the page's markup changes, so
 // re-extract or edit by hand, re-checking every tier against the page.
 
 package pricing
@@ -7,7 +7,8 @@ package pricing
 // openAILongContext: requests over 272K input tokens use LongPrompt rates.
 const openAILongContext = 272_000
 
-// openAI lists every text-token model on the OpenAI pricing page except
+// openAI lists every text-token model on the OpenAI pricing page (plus models
+// since dropped from it, kept at their last price for older logs) except
 // Batch-only, embedding, moderation, audio, image and fine-tuned prices.
 // Page rules: CacheWrite5m is the 30m write, CacheWrite1h the 12h write
 // (input × 2.5); a missing write price means writes cost input, a missing
@@ -123,12 +124,12 @@ var openAI = map[string]Rates{
 			LongPrompt: &Rates{Input: 0.8, CacheRead: 0.08, CacheWrite5m: 1, CacheWrite1h: 2, Output: 3.6}},
 	},
 	"gpt-5.6-sol": {
-		Input: 4, CacheRead: 0.4, CacheWrite5m: 5, CacheWrite1h: 10, Output: 20,
-		LongPromptAbove: openAILongContext, LongPrompt: &Rates{Input: 8, CacheRead: 0.8, CacheWrite5m: 10, CacheWrite1h: 20, Output: 30},
-		Flex: &Rates{Input: 2, CacheRead: 0.2, CacheWrite5m: 2.5, CacheWrite1h: 5, Output: 10,
-			LongPrompt: &Rates{Input: 4, CacheRead: 0.4, CacheWrite5m: 5, CacheWrite1h: 10, Output: 15}},
-		Fast: &Rates{Input: 8, CacheRead: 0.8, CacheWrite5m: 10, CacheWrite1h: 20, Output: 40,
-			LongPrompt: &Rates{Input: 16, CacheRead: 1.6, CacheWrite5m: 20, CacheWrite1h: 40, Output: 60}},
+		Input: 5, CacheRead: 0.5, CacheWrite5m: 6.25, CacheWrite1h: 12.5, Output: 30,
+		LongPromptAbove: openAILongContext, LongPrompt: &Rates{Input: 10, CacheRead: 1, CacheWrite5m: 12.5, CacheWrite1h: 25, Output: 45},
+		Flex: &Rates{Input: 2.5, CacheRead: 0.25, CacheWrite5m: 3.125, CacheWrite1h: 6.25, Output: 15,
+			LongPrompt: &Rates{Input: 5, CacheRead: 0.5, CacheWrite5m: 6.25, CacheWrite1h: 12.5, Output: 22.5}},
+		Fast: &Rates{Input: 10, CacheRead: 1, CacheWrite5m: 12.5, CacheWrite1h: 25, Output: 60,
+			LongPrompt: &Rates{Input: 20, CacheRead: 2, CacheWrite5m: 25, CacheWrite1h: 50, Output: 90}},
 	},
 	"gpt-5.6-terra": {
 		Input: 2, CacheRead: 0.2, CacheWrite5m: 2.5, CacheWrite1h: 5, Output: 12,
@@ -148,12 +149,19 @@ var openAI = map[string]Rates{
 		Ultrafast: &Rates{Input: 60, CacheRead: 6, CacheWrite5m: 75, CacheWrite1h: 150, Output: 300,
 			LongPrompt: &Rates{Input: 120, CacheRead: 12, CacheWrite5m: 150, CacheWrite1h: 300, Output: 450}},
 	},
+	"gpt-6-astra-healthcare": {
+		Input: 10, CacheRead: 1, CacheWrite5m: 10, CacheWrite1h: 10, Output: 50,
+		LongPromptAbove: openAILongContext, LongPrompt: &Rates{Input: 20, CacheRead: 2, CacheWrite5m: 20, CacheWrite1h: 20, Output: 75},
+		Fast: &Rates{Input: 20, CacheRead: 2, CacheWrite5m: 20, CacheWrite1h: 20, Output: 100,
+			LongPrompt: &Rates{Input: 40, CacheRead: 4, CacheWrite5m: 40, CacheWrite1h: 40, Output: 150}},
+	},
 	"gpt-6-astra-law": {
 		Input: 10, CacheRead: 1, CacheWrite5m: 10, CacheWrite1h: 10, Output: 50,
+		LongPromptAbove: openAILongContext, LongPrompt: &Rates{Input: 20, CacheRead: 2, CacheWrite5m: 20, CacheWrite1h: 20, Output: 75},
 	},
 	"gpt-6-cyber": {
 		Input: 20, CacheRead: 2, CacheWrite5m: 25, CacheWrite1h: 50, Output: 100,
-		LongPromptAbove: openAILongContext, LongPrompt: &Rates{Input: 40, CacheRead: 4, CacheWrite5m: 40, CacheWrite1h: 40, Output: 150},
+		LongPromptAbove: openAILongContext, LongPrompt: &Rates{Input: 40, CacheRead: 4, CacheWrite5m: 50, CacheWrite1h: 100, Output: 150},
 	},
 	"gpt-6-luna": {
 		Input: 0.1, CacheRead: 0.01, CacheWrite5m: 0.125, CacheWrite1h: 0.25, Output: 0.5,
@@ -163,9 +171,15 @@ var openAI = map[string]Rates{
 		Fast: &Rates{Input: 0.2, CacheRead: 0.02, CacheWrite5m: 0.25, CacheWrite1h: 0.5, Output: 1,
 			LongPrompt: &Rates{Input: 0.4, CacheRead: 0.04, CacheWrite5m: 0.5, CacheWrite1h: 1, Output: 1.5}},
 	},
+	"gpt-6-luna-healthcare": {
+		Input: 0.1, CacheRead: 0.01, CacheWrite5m: 0.125, CacheWrite1h: 0.25, Output: 0.5,
+		LongPromptAbove: openAILongContext, LongPrompt: &Rates{Input: 0.2, CacheRead: 0.02, CacheWrite5m: 0.25, CacheWrite1h: 0.5, Output: 0.75},
+		Fast: &Rates{Input: 0.2, CacheRead: 0.02, CacheWrite5m: 0.2, CacheWrite1h: 0.2, Output: 1,
+			LongPrompt: &Rates{Input: 0.4, CacheRead: 0.04, CacheWrite5m: 0.4, CacheWrite1h: 0.4, Output: 1.5}},
+	},
 	"gpt-6-rosalind": {
-		Input: 15, CacheRead: 1.5, CacheWrite5m: 18.75, CacheWrite1h: 37.5, Output: 75,
-		LongPromptAbove: openAILongContext, LongPrompt: &Rates{Input: 30, CacheRead: 3, CacheWrite5m: 37.5, CacheWrite1h: 75, Output: 112.5},
+		Input: 10, CacheRead: 1, CacheWrite5m: 12.5, CacheWrite1h: 25, Output: 50,
+		LongPromptAbove: openAILongContext, LongPrompt: &Rates{Input: 20, CacheRead: 2, CacheWrite5m: 25, CacheWrite1h: 50, Output: 75},
 	},
 	"gpt-6-sol": {
 		Input: 2, CacheRead: 0.2, CacheWrite5m: 2.5, CacheWrite1h: 5, Output: 10,
@@ -185,6 +199,12 @@ var openAI = map[string]Rates{
 		Ultrafast: &Rates{Input: 12, CacheRead: 0.6, CacheWrite5m: 15, CacheWrite1h: 30, Output: 60,
 			LongPrompt: &Rates{Input: 24, CacheRead: 1.2, CacheWrite5m: 30, CacheWrite1h: 60, Output: 90}},
 	},
+	"gpt-6.1-sol-healthcare": {
+		Input: 2, CacheRead: 0.1, CacheWrite5m: 2, CacheWrite1h: 2, Output: 10,
+		LongPromptAbove: openAILongContext, LongPrompt: &Rates{Input: 4, CacheRead: 0.2, CacheWrite5m: 4, CacheWrite1h: 4, Output: 15},
+		Fast: &Rates{Input: 4, CacheRead: 0.2, CacheWrite5m: 4, CacheWrite1h: 4, Output: 20,
+			LongPrompt: &Rates{Input: 8, CacheRead: 0.4, CacheWrite5m: 8, CacheWrite1h: 8, Output: 30}},
+	},
 	"gpt-6.1-terra": {
 		Input: 1, CacheRead: 0.05, CacheWrite5m: 1.25, CacheWrite1h: 2.5, Output: 5,
 		LongPromptAbove: openAILongContext, LongPrompt: &Rates{Input: 2, CacheRead: 0.1, CacheWrite5m: 2.5, CacheWrite1h: 5, Output: 7.5},
@@ -192,6 +212,64 @@ var openAI = map[string]Rates{
 			LongPrompt: &Rates{Input: 1, CacheRead: 0.05, CacheWrite5m: 1.25, CacheWrite1h: 2.5, Output: 3.75}},
 		Fast: &Rates{Input: 2, CacheRead: 0.1, CacheWrite5m: 2.5, CacheWrite1h: 5, Output: 10,
 			LongPrompt: &Rates{Input: 4, CacheRead: 0.2, CacheWrite5m: 5, CacheWrite1h: 10, Output: 15}},
+	},
+	"gpt-6.1-terra-healthcare": {
+		Input: 1, CacheRead: 0.05, CacheWrite5m: 1.25, CacheWrite1h: 2.5, Output: 5,
+		LongPromptAbove: openAILongContext, LongPrompt: &Rates{Input: 2, CacheRead: 0.1, CacheWrite5m: 2.5, CacheWrite1h: 5, Output: 7.5},
+		Fast: &Rates{Input: 2, CacheRead: 0.1, CacheWrite5m: 2, CacheWrite1h: 2, Output: 10,
+			LongPrompt: &Rates{Input: 4, CacheRead: 0.2, CacheWrite5m: 4, CacheWrite1h: 4, Output: 15}},
+	},
+	"gpt-6.2-astra": {
+		Input: 8, CacheRead: 0.4, CacheWrite5m: 10, CacheWrite1h: 20, Output: 40,
+		LongPromptAbove: openAILongContext, LongPrompt: &Rates{Input: 16, CacheRead: 0.8, CacheWrite5m: 20, CacheWrite1h: 40, Output: 60},
+		Fast: &Rates{Input: 16, CacheRead: 0.8, CacheWrite5m: 20, CacheWrite1h: 40, Output: 80,
+			LongPrompt: &Rates{Input: 32, CacheRead: 1.6, CacheWrite5m: 40, CacheWrite1h: 80, Output: 120}},
+		Ultrafast: &Rates{Input: 24, CacheRead: 1.2, CacheWrite5m: 30, CacheWrite1h: 60, Output: 120,
+			LongPrompt: &Rates{Input: 48, CacheRead: 2.4, CacheWrite5m: 60, CacheWrite1h: 120, Output: 180}},
+	},
+	"gpt-6.2-astra-healthcare": {
+		Input: 8, CacheRead: 0.4, CacheWrite5m: 10, CacheWrite1h: 20, Output: 40,
+		LongPromptAbove: openAILongContext, LongPrompt: &Rates{Input: 16, CacheRead: 0.8, CacheWrite5m: 20, CacheWrite1h: 40, Output: 60},
+		Fast: &Rates{Input: 16, CacheRead: 0.8, CacheWrite5m: 16, CacheWrite1h: 16, Output: 80,
+			LongPrompt: &Rates{Input: 32, CacheRead: 1.6, CacheWrite5m: 32, CacheWrite1h: 32, Output: 120}},
+	},
+	"gpt-6.2-astra-law": {
+		Input: 8, CacheRead: 0.4, CacheWrite5m: 10, CacheWrite1h: 20, Output: 40,
+		LongPromptAbove: openAILongContext, LongPrompt: &Rates{Input: 16, CacheRead: 0.8, CacheWrite5m: 20, CacheWrite1h: 40, Output: 60},
+	},
+	"gpt-6.2-cyber": {
+		Input: 40, CacheRead: 2, CacheWrite5m: 50, CacheWrite1h: 100, Output: 200,
+		LongPromptAbove: openAILongContext, LongPrompt: &Rates{Input: 80, CacheRead: 4, CacheWrite5m: 100, CacheWrite1h: 200, Output: 300},
+	},
+	"gpt-6.2-sol": {
+		Input: 2, CacheRead: 0.1, CacheWrite5m: 2.5, CacheWrite1h: 5, Output: 10,
+		LongPromptAbove: openAILongContext, LongPrompt: &Rates{Input: 4, CacheRead: 0.2, CacheWrite5m: 5, CacheWrite1h: 10, Output: 15},
+		Fast: &Rates{Input: 4, CacheRead: 0.2, CacheWrite5m: 5, CacheWrite1h: 10, Output: 20,
+			LongPrompt: &Rates{Input: 8, CacheRead: 0.4, CacheWrite5m: 10, CacheWrite1h: 20, Output: 30}},
+		Ultrafast: &Rates{Input: 6, CacheRead: 0.3, CacheWrite5m: 7.5, CacheWrite1h: 15, Output: 30,
+			LongPrompt: &Rates{Input: 12, CacheRead: 0.6, CacheWrite5m: 15, CacheWrite1h: 30, Output: 45}},
+	},
+	"gpt-6.2-sol-healthcare": {
+		Input: 2, CacheRead: 0.1, CacheWrite5m: 2.5, CacheWrite1h: 5, Output: 10,
+		LongPromptAbove: openAILongContext, LongPrompt: &Rates{Input: 4, CacheRead: 0.2, CacheWrite5m: 5, CacheWrite1h: 10, Output: 15},
+		Fast: &Rates{Input: 4, CacheRead: 0.2, CacheWrite5m: 4, CacheWrite1h: 4, Output: 20,
+			LongPrompt: &Rates{Input: 8, CacheRead: 0.4, CacheWrite5m: 8, CacheWrite1h: 8, Output: 30}},
+	},
+	"gpt-6.3-astra": {
+		Input: 8, CacheRead: 0.4, CacheWrite5m: 10, CacheWrite1h: 20, Output: 40,
+		LongPromptAbove: openAILongContext, LongPrompt: &Rates{Input: 16, CacheRead: 0.8, CacheWrite5m: 20, CacheWrite1h: 40, Output: 60},
+		Fast: &Rates{Input: 16, CacheRead: 0.8, CacheWrite5m: 20, CacheWrite1h: 40, Output: 80,
+			LongPrompt: &Rates{Input: 32, CacheRead: 1.6, CacheWrite5m: 40, CacheWrite1h: 80, Output: 120}},
+	},
+	"gpt-6.3-astra-healthcare": {
+		Input: 8, CacheRead: 0.4, CacheWrite5m: 10, CacheWrite1h: 20, Output: 40,
+		LongPromptAbove: openAILongContext, LongPrompt: &Rates{Input: 16, CacheRead: 0.8, CacheWrite5m: 20, CacheWrite1h: 40, Output: 60},
+		Fast: &Rates{Input: 16, CacheRead: 0.8, CacheWrite5m: 16, CacheWrite1h: 16, Output: 80,
+			LongPrompt: &Rates{Input: 32, CacheRead: 1.6, CacheWrite5m: 32, CacheWrite1h: 32, Output: 120}},
+	},
+	"gpt-6.3-astra-law": {
+		Input: 8, CacheRead: 0.4, CacheWrite5m: 10, CacheWrite1h: 20, Output: 40,
+		LongPromptAbove: openAILongContext, LongPrompt: &Rates{Input: 16, CacheRead: 0.8, CacheWrite5m: 20, CacheWrite1h: 40, Output: 60},
 	},
 	"gpt-rosalind-discovery": {
 		Input: 5, CacheRead: 0.5, CacheWrite5m: 5, CacheWrite1h: 5, Output: 25,

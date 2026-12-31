@@ -37,6 +37,9 @@ func TestCost(t *testing.T) {
 	}{
 		{"opus 5.5 all categories", "claude-opus-5-5", "standard", "", mtok, 0, 4 + 20 + 0.2 + 5 + 8},
 		{"opus 5.5 fast", "claude-opus-5-5", "fast", "", mtok, 0, 8 + 40 + 0.4 + 10 + 16},
+		{"opus 5.6 all categories", "claude-opus-5-6", "standard", "", mtok, 0, 4 + 20 + 0.2 + 5 + 8},
+		{"opus 5.6 fast", "claude-opus-5-6", "fast", "", mtok, 0, 8 + 40 + 0.4 + 10 + 16},
+		{"sonnet 5.6 all categories", "claude-sonnet-5-6", "", "", mtok, 0, 2 + 10 + 0.1 + 2.5 + 4},
 		{"sonnet 5.5 cache read 0.05x", "claude-sonnet-5-5", "", "", usage.Tokens{CacheRead: 1e6}, 0, 0.1},
 		{"haiku 5.5 short prompt rates", "claude-haiku-5-5", "", "", usage.Tokens{Input: 1e6, Output: 1e6}, 0, 0.1 + 0.5},
 		{"opus 5 all categories", "claude-opus-5", "standard", "", mtok, 0, 5 + 25 + 0.5 + 6.25 + 10},
@@ -102,7 +105,7 @@ func TestCostGPT6Luna(t *testing.T) {
 	assert.Equal(t, a, b)
 }
 
-// Spot checks against the OpenAI pricing page (2026-11-14).
+// Spot checks against the OpenAI pricing page (2027-01-01).
 func TestOpenAITableSpotChecks(t *testing.T) {
 	r := func(model string) Rates {
 		t.Helper()
@@ -128,7 +131,9 @@ func TestOpenAITableSpotChecks(t *testing.T) {
 	assert.Equal(t, r("gpt-5.5-cyber"), r("gpt-5.5-cyber-preview"))
 	cyber := r("gpt-6-cyber")
 	require.NotNil(t, cyber.LongPrompt)
-	assert.Equal(t, Rates{Input: 40, CacheRead: 4, CacheWrite5m: 40, CacheWrite1h: 40, Output: 150}, *cyber.LongPrompt)
+	assert.Equal(t, Rates{Input: 40, CacheRead: 4, CacheWrite5m: 50, CacheWrite1h: 100, Output: 150}, *cyber.LongPrompt)
+	assert.Nil(t, r("gpt-6.2-sol").Flex, "6.2 has Batch but no Flex")
+	assert.Equal(t, 120.0, r("gpt-6.2-astra").Ultrafast.Output)
 	_, ok := Lookup("text-embedding-3-small")
 	assert.False(t, ok, "embeddings are not chat models")
 }
@@ -150,7 +155,7 @@ func TestOpenAITableInvariants(t *testing.T) {
 		check(name+"/fast", r.Fast)
 		check(name+"/ultrafast", r.Ultrafast)
 	}
-	require.GreaterOrEqual(t, len(openAI), 37)
+	require.GreaterOrEqual(t, len(openAI), 50)
 	for name, r := range openAI {
 		assert.Equal(t, name, Normalize(name), "key must be normalized")
 		if r.LongPrompt != nil {
