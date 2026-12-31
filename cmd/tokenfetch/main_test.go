@@ -52,3 +52,26 @@ func TestUnderTempDir(t *testing.T) {
 	assert.True(t, underTempDir(filepath.Join(os.TempDir(), "go-build1", "tokenfetch")), "unresolved temp path")
 	assert.False(t, underTempDir("/usr/local/bin/tokenfetch"))
 }
+
+// The service must not point into a versioned Cellar dir: brew upgrade deletes it.
+func TestStableExe(t *testing.T) {
+	prefix, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	keg := filepath.Join(prefix, "Cellar", "tokenfetch", "0.6.0")
+	exe := filepath.Join(keg, "bin", "tokenfetch")
+	require.NoError(t, os.MkdirAll(filepath.Dir(exe), 0o755))
+	require.NoError(t, os.WriteFile(exe, nil, 0o755))
+	assert.Equal(t, exe, stableExe(exe), "no symlink: unchanged")
+
+	require.NoError(t, os.MkdirAll(filepath.Join(prefix, "opt"), 0o755))
+	require.NoError(t, os.Symlink(keg, filepath.Join(prefix, "opt", "tokenfetch")))
+	assert.Equal(t, filepath.Join(prefix, "opt", "tokenfetch", "bin", "tokenfetch"), stableExe(exe), "not linked into bin")
+
+	link := filepath.Join(prefix, "bin", "tokenfetch")
+	require.NoError(t, os.MkdirAll(filepath.Dir(link), 0o755))
+	require.NoError(t, os.Symlink(exe, link))
+	assert.Equal(t, link, stableExe(exe))
+
+	other := filepath.Join(prefix, "go", "bin", "tokenfetch")
+	assert.Equal(t, other, stableExe(other), "not Homebrew: unchanged")
+}

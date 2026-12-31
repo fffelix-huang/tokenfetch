@@ -322,6 +322,7 @@ func serviceInstall(every service.Interval) error {
 	if underTempDir(exe) {
 		return fmt.Errorf("refusing to schedule %s: install tokenfetch first (make build, go install or brew install)", exe)
 	}
+	exe = stableExe(exe)
 	info, err := service.Install(service.Config{Exe: exe, Interval: every, Env: service.EnvFromOS()})
 	if err != nil {
 		return err
@@ -337,6 +338,28 @@ func serviceInstall(every service.Interval) error {
 		fmt.Printf("  log:   journalctl --user -u tokenfetch\n")
 	}
 	return nil
+}
+
+// stableExe maps a resolved Homebrew path, <prefix>/Cellar/<formula>/<version>/bin/<name>,
+// to a symlink that survives `brew upgrade`, which deletes the versioned
+// directory. Any other path, or one no symlink points at, is returned as is.
+func stableExe(exe string) string {
+	binDir, name := filepath.Split(exe)
+	formulaDir := filepath.Dir(filepath.Dir(filepath.Clean(binDir)))
+	cellar, formula := filepath.Split(formulaDir)
+	if filepath.Base(cellar) != "Cellar" {
+		return exe
+	}
+	prefix := filepath.Dir(filepath.Clean(cellar))
+	for _, link := range []string{
+		filepath.Join(prefix, "bin", name),
+		filepath.Join(prefix, "opt", formula, "bin", name),
+	} {
+		if resolved, err := filepath.EvalSymlinks(link); err == nil && resolved == exe {
+			return link
+		}
+	}
+	return exe
 }
 
 // underTempDir reports whether path is inside os.TempDir, comparing both
